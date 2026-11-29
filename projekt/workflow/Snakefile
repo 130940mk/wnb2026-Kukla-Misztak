@@ -81,28 +81,7 @@ rule blastn:
             -num_threads {threads} \
             -outfmt "6 {params.fields}" 2> {log}
         """
-rule filtruj:
-    input:
-        f"{OUT}/02_blast/blast_raw.tsv"
-    output:
-        f"{OUT}/02_blast/blast_filtered.tsv"
-    params:
-        pident = config["min_pident"],
-        minlen = config["min_aln_len"]
-    shell:
-        "awk -F'\\t' -v OFS='\\t' '$3 >= {params.pident} && $4 >= {params.minlen}' "
-        "{input} > {output}"
-
-rule najlepsze_trafienie:
-    input:
-        f"{OUT}/02_blast/blast_filtered.tsv"
-    output:
-        f"{OUT}/02_blast/blast_best.tsv"
-    shell:
-        "LC_ALL=C sort -k1,1 -k12,12gr {input} "
-        "| awk -F'\\t' '!widziane[$1]++' > {output}"
-
-# --- Etap 3: Filtrowanie trafień,
+# --- Etap 3: Filtrowanie trafień ---
 
 rule filtered:
     input:
@@ -252,12 +231,13 @@ rule genotypy:
         "awk -v header_row={params.hdr} -v data_start={params.first} "
         "-v sample_col={params.col} -f {input.awk} {input.csv} > {output}"
 
-# --- Etap 7: złączenie, sortowanie i zapis VCF ---
 
-rule zlacz_genotypy: 
+# --- Etap 7: złączenie, sortoanie i zapis VCF ---
+
+rule zlacz_genotypy:
     input:
         gt = f"{OUT}/03_variant/dart_genotypes.tsv",
-        core = f"{OUT}/03_variant/step2_core_rc.tsv",
+        core = f"{OUT}/05_corection/step2_core_rc.tsv",
         awk = "scripts/zlacz_genotypy.awk.txt"
     output:
         f"{OUT}/03_variant/step3_with_genotypes.tsv"
@@ -311,3 +291,17 @@ rule waliduj:
         "bash {input.script} {input.vcf} {input.genome} {input.probes} "
         "{input.blast_raw} {input.blast_filtered} {input.blast_best} "
         "{output.stat} {output.wal} {params.min_cons} 2> {log}"
+
+# --- Etap 9: skompresowanie pliku vcf ---
+rule kompresja_vcf:
+    input:
+        f"{OUT}/04_vcf/final.vcf"
+    output:
+        gz = f"{OUT}/04_vcf/final.vcf.gz",
+        tbi = f"{OUT}/04_vcf/final.vcf.gz.tbi"
+    conda:
+        "envs/vcf.yaml"
+    log:
+        "logs/kompresja_vcf.log"
+    shell:
+        "(bgzip -c {input} > {output.gz} && tabix -p vcf {output.gz}) 2> {log}"
