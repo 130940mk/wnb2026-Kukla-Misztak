@@ -57,7 +57,7 @@ Wymagania: Linux (lub maszyna wirtualna z kursu), `mamba` albo `conda`, połącz
    snakemake --use-conda -c 4
    ```
 6. **Wynik:** `results/04_vcf/final.vcf` (oraz `final.vcf.gz` z indeksem) i raporty w `raport/`.
-7. **Raport Snakemake (opcjonalnie):**
+7. **Raport Snakemake**
    ```bash
    snakemake --report raport/report.html
    ```
