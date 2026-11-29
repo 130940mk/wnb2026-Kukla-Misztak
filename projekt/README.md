@@ -71,7 +71,7 @@ Pełny raport generowany przez potok: raport/walidacja.md
 Wybrane rozszerzenia to kompresja pliku vcf do gz oraz raport Snakemake. Finałowy plik vcf jest dodatkowo kompresowany do formatu gz, w celu zmniejszenia jego rozmiaru oraz usprawnienia działania bcftools, która zakłada skompresowanie oraz zindeksowanie plików VCF. PLik gz jest też wygodniejszy do przechowywania w repozytorium. Raport umożliwia osobie spoza zespołu zobaczyć, co i w jakiej kolejności zostało policzone, bez czytania kodu.
 
 ## Decyzje analityczne
-### 8.1. Progi filtrowania trafień BLAST
+### Progi filtrowania trafień BLAST
 - **`min_pident` = 96 i `min_aln_len` = 68** (sonda ma 69 nt). Dopuszczamy najwyżej dwie niezgodności na 69 pozycji i wymagamy, żeby dopasowanie obejmowało prawie całą sondę.
 - **Dlaczego:** Wymagamy, żeby dopasowanie obejmowało prawie całą sondę, bo pozycja SNP w genomie jest liczona od początku dopasowania. Przy częściowym dopasowaniu wynik byłby przesunięty lub dotyczyłby innego miejsca w genomie.
 - **Skutek:** z [2008] sond zostaje [1543] z wiarygodnym dopasowaniem. 
