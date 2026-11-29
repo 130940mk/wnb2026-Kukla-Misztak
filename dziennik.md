@@ -13,4 +13,19 @@ Celem bloku było określenie pozycji sondy wobec genomu za pomoca narzędzia BL
 - Na początku pobraliśmy genom łubinu wąskolistnego z baz NCBI.
 - Z pliku DArT_SNP.csv  wyodrębniliśmy informacje o polimorfizmach.
 - Za pomocą programu BLAST wyszukaliśmy sekwencje identyczne do sond.
-- Usunęliśmy dopasowania wielokrote oraz wyznaczyliśmy orientację nici. 
+- Usunęliśmy dopasowania wielokrote oraz wyznaczyliśmy orientację nici.
+
+# Blok 4
+- utworzyliśmy środowisko vcf-env zawierające narzędzia gawk, samtools, bcftools i htslib.
+- Rozbiliśmy opisy polimorfizmów z pliku DArT na osobne kolumny (pozycja w sondzie, allel referencyjny i alternatywny), połączyliśmy je z wynikami mapowania BLAST i wyliczyliśmy dokładną pozycję genomową każdego SNP z uwzględnieniem orientacji nici.
+- Dla sond zmapowanych do nici minus zamieniliśmy allele na komplementarne względem nici referencyjnej genomu.
+- Przekształciliśmy dwuwierszowe zapisy obecności alleli z macierzy DArT_SNP.csv na standardowe genotypy (0/0, 0/1, 1/1, ./.).
+- Połączyliśmy tabelę wariantów z macierzą genotypów, posortowaliśmy całość według chromosomu i pozycji, zapisaliśmy plik final.vcf i skompresowaliśmy go programem bgzip do formy .gz.
+- Przeprowadziliśmy pełną walidację wyniku bcftools oraz samtools, a cały proces jest w skrypcie do_vcf.sh oraz raporcie walidacja.md.
+
+# Blok 5 
+- Utworzyliśmy środowisko snakemake-env i przygotowaliśmy strukturę katalogu projekt.
+- Przepisaliśmy pierwsze cztery etapy potoku do pliku Snakefile.
+- Dodaliśmy plik konfiguracyjny config/config.yaml.
+- Ustaliliśmy w zakładce Issues podział pozostałych reguł projektu zaliczeniowego.
+- Wybraliśmy dwa rozszerzenia do projektu (9 i 10 - kompeesja do formatu gz oraz raport snakemake).
