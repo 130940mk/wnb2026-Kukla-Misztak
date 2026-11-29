@@ -14,3 +14,6 @@ blast_evalue: 1e-10
 blast_max_target_seqs: 1
 min_pident: 96.0
 min_aln_len: 68
+#walidacja
+report_dir: "raport"
+min_consistency: 90.0
