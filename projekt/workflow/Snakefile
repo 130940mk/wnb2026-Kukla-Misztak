@@ -158,3 +158,17 @@ rule waliduj:
         "bash {input.script} {input.vcf} {input.genome} {input.probes} "
         "{input.blast_raw} {input.blast_filtered} {input.blast_best} "
         "{output.stat} {output.wal} {params.min_cons} 2> {log}"
+
+# --- Etap 9: skompresowanie pliku vcf ---
+rule kompresja_vcf:
+    input:
+        f"{OUT}/04_vcf/final.vcf"
+    output:
+        gz = f"{OUT}/04_vcf/final.vcf.gz",
+        tbi = f"{OUT}/04_vcf/final.vcf.gz.tbi"
+    conda:
+        "envs/vcf.yaml"
+    log:
+        "logs/kompresja_vcf.log"
+    shell:
+        "(bgzip -c {input} > {output.gz} && tabix -p vcf {output.gz}) 2> {log}"
