@@ -13,4 +13,6 @@ Celem bloku było określenie pozycji sondy wobec genomu za pomoca narzędzia BL
 - Na początku pobraliśmy genom łubinu wąskolistnego z baz NCBI.
 - Z pliku DArT_SNP.csv  wyodrębniliśmy informacje o polimorfizmach.
 - Za pomocą programu BLAST wyszukaliśmy sekwencje identyczne do sond.
-- Usunęliśmy dopasowania wielokrote oraz wyznaczyliśmy orientację nici. 
+- Usunęliśmy dopasowania wielokrote oraz wyznaczyliśmy orientację nici.
+
+# Blok 4
