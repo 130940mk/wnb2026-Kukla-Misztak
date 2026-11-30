@@ -80,5 +80,5 @@ W przypadku dopasowania jednej sondy do wielu miejsc w genomie zachowywano pojed
 Jako obiektywny test poprawności mapowania i wyznaczania pozycji SNP przyjęto wymóg, aby dla co najmniej 90% wariantów nukleotyd pobrany z genomu referencyjnego pod wyliczoną współrzędną należał do zbioru {REF,ALT}.
 
 ## Podział pracy w zespole
-### Reguły: genotypy, zlacz_genotypy, sortuj, zapisz_vcf - Emilia Misztak
-### Reguły: filtered, mlti_matching, thread_orientation, SNP_column_break, table_merge, genome_position, variant_table, allel_corection - Michał Kukla
+- Reguły: genotypy, zlacz_genotypy, sortuj, zapisz_vcf - Emilia Misztak
+- Reguły: filtered, mlti_matching, thread_orientation, SNP_column_break, table_merge, genome_position, variant_table, allel_corection - Michał Kukla
