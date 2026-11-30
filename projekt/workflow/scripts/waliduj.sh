@@ -16,7 +16,6 @@ mkdir -p "$(dirname "$STAT_MD")" "$(dirname "$WAL_MD")"
 TMPDIR=$(mktemp -d)
 trap 'rm -rf "$TMPDIR"' EXIT
 
-# --- 1. Statystyki na poszczególnych etapach ---
 N_PROBES=$(grep -c '^>' "$PROBES_FA")
 N_BLAST_HITS=$(cut -f1 "$BLAST_RAW" | sort -u | wc -l)
 N_FILT_ROWS=$(wc -l < "$BLAST_FILTERED")
