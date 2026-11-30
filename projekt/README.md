@@ -72,11 +72,12 @@ Pełny raport generowany przez potok: raport/walidacja.md
 Wybrane rozszerzenia to kompresja pliku vcf do gz oraz raport Snakemake. Finałowy plik vcf jest dodatkowo kompresowany do formatu gz, w celu zmniejszenia jego rozmiaru oraz usprawnienia działania bcftools, która zakłada skompresowanie oraz zindeksowanie plików VCF. PLik gz jest też wygodniejszy do przechowywania w repozytorium. Raport umożliwia osobie spoza zespołu zobaczyć, co i w jakiej kolejności zostało policzone, bez czytania kodu.
 
 ## Decyzje analityczne
-### Progi filtrowania trafień BLAST
-- **`min_pident` = 96 i `min_aln_len` = 68** (sonda ma 69 nt). Dopuszczamy najwyżej dwie niezgodności na 69 pozycji i wymagamy, żeby dopasowanie obejmowało prawie całą sondę.
-- **Dlaczego:** Wymagamy, żeby dopasowanie obejmowało prawie całą sondę, bo pozycja SNP w genomie jest liczona od początku dopasowania. Przy częściowym dopasowaniu wynik byłby przesunięty lub dotyczyłby innego miejsca w genomie.
-- **Skutek:** z [2008] sond zostaje [1543] z wiarygodnym dopasowaniem. 
-- `evalue` = 1e-10 odrzuca dopasowania przypadkowe, a dla tak krótkich sond i tak dominuje kryterium identyczności i długości.
+### Progi BLAST
+Do mapowania krótkich sond DArT (~69 pz) wybrano klasyczny blastn (evalue <= 1e-10), który odrzuca przypadkowe dopasowania. Trafienia odfiltrowano rygorystycznymi progami identyczności (min_pident: 96.0), oraz długości dopasowania (min_aln_len: 68), więc jest to dopasowanie bardzo dokładne, ponieważ obejmuje prawie całą sondę i dopuszcza jedynie 2-3 niezgodności, co jest naturalnie występująca ilością. Co za tym idzie, wybór większego progu mógłby nas pozbawić wielu prawdziwych markerów.
+### Wielokrotne dopasowania
+W przypadku dopasowania jednej sondy do wielu miejsc w genomie zachowywano pojedyncze trafienie o najwyższej wartości bitscore, unikając duplikacji identyfikatorów wariantów w VCF bez utraty całego markera.
+### min_consistency = 90.0
+Jako obiektywny test poprawności mapowania i wyznaczania pozycji SNP przyjęto wymóg, aby dla co najmniej 90% wariantów nukleotyd pobrany z genomu referencyjnego pod wyliczoną współrzędną należał do zbioru {REF,ALT}.
 
 ## Podział pracy w zespole
 ### Reguły: genotypy, zlacz_genotypy, sortuj, zapisz_vcf - Emilia Misztak
