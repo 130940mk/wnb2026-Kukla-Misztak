@@ -78,6 +78,8 @@ Do mapowania krótkich sond DArT (~69 pz) wybrano klasyczny blastn (evalue <= 1e
 W przypadku dopasowania jednej sondy do wielu miejsc w genomie zachowywano pojedyncze trafienie o najwyższej wartości bitscore, unikając duplikacji identyfikatorów wariantów w VCF bez utraty całego markera.
 ### min_consistency = 90.0
 Jako obiektywny test poprawności mapowania i wyznaczania pozycji SNP przyjęto wymóg, aby dla co najmniej 90% wariantów nukleotyd pobrany z genomu referencyjnego pod wyliczoną współrzędną należał do zbioru {REF,ALT}.
+### Mapowanie 
+Mapujemy zarówno na chromosomy, jak i scaffoldy. Wybór tylko jednej z tych opcji powinno zależeć od tego, jakie dalsze analizy chcemy wykonywać. My chcemy mieć zachowane wszystkie markery, aby mieć maksimum informacji o SNP w genomie.
 
 ## Podział pracy w zespole
 - Reguły: genotypy, zlacz_genotypy, sortuj, zapisz_vcf - Emilia Misztak
