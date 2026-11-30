@@ -62,8 +62,9 @@ Wymagania: Linux (lub maszyna wirtualna z kursu), `mamba` albo `conda`, połącz
    snakemake --report raport/report.html
    ```
 ## Schemat potoku 
+Graf reguł znajduje się w raport/reguly.png
 
-## Liczby ba etapach
+## Liczby na etapach
 Pełne zestawienie generowane przez potok: raport/statystyki.md
 ## Wyniki walidacji
 Pełny raport generowany przez potok: raport/walidacja.md
