@@ -43,7 +43,6 @@ cat <<EOF > "$STAT_MD"
 ${STRAND_COUNTS}
 EOF
 
-# --- 2. Walidacja VCF i spójności z genomem ---
 N_META_HEADERS=$(grep -c '^##' "$VCF")
 COLS_PER_ROW=$(awk -F'\t' '!/^#/ { print NF }' "$VCF" | sort -u | paste -sd ", " -)
 DUP_IDS=$(grep -v '^#' "$VCF" | cut -f3 | sort | uniq -d | wc -l)
@@ -79,7 +78,7 @@ GENOME_CHECK=$(paste <(grep -v '^#' "$VCF" | cut -f1-5) "$TMPDIR/zasady.txt" \
 cat <<EOF > "$WAL_MD"
 # Walidacja \`final.vcf\`
 
-## 1. Kontrole podstawowe (15.1)
+## 1. Kontrole podstawowe 
 
 | Kontrola | Wynik |
 | :--- | :---: |
@@ -90,7 +89,7 @@ cat <<EOF > "$WAL_MD"
 
 - **Rozkład genotypów:** ${GT_DIST}
 
-## 2. Kontrola narzędziem \`bcftools\` (15.2)
+## 2. Kontrola narzędziem \`bcftools\` 
 
 - **Status \`bcftools view\`:** OK (plik poprawny formalnie)
 
