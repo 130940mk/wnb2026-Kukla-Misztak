@@ -1,4 +1,4 @@
-configfile: "config/config.yaml"
+configfile: "../config/config.yaml"
 
 OUT = config["output_dir"]
 
@@ -81,3 +81,227 @@ rule blastn:
             -num_threads {threads} \
             -outfmt "6 {params.fields}" 2> {log}
         """
+# --- Etap 3: Filtrowanie trafień ---
+
+rule filtered:
+    input:
+        blast_raw = f"{OUT}/02_blast/blast_raw.tsv"
+    output:
+        f"{OUT}/03_variant/blast_filtered.tsv"
+    params:
+        pid = config["min_pident"],
+        minlen = config["min_aln_len"]
+    shell:
+        """
+        awk -F'\t' -v OFS='\t' '$3 >= {params.pid} && $4 >= {params.minlen}' {input.blast_raw} > {output}
+        """
+
+rule multi_matching:
+    input:
+        filtered = f"{OUT}/03_variant/blast_filtered.tsv"
+    output:
+        f"{OUT}/03_variant/blast_best.tsv"
+    params:
+        col = config["col_number"],
+        col_id = config["col_id_number"]
+    shell:
+        """
+        sort -k{params.col},1 -k{params.col_id},12g {input.filtered} \
+        | awk -F'\t' '!widziane[$1]++' > {output}
+        """
+
+rule thread_orientation:
+    input:
+        best = f"{OUT}/03_variant/blast_best.tsv"
+    output:
+        f"{OUT}/03_variant/dart_blast_filtered.tsv"
+    shell:
+        """
+        awk -F'\t' -v OFS='\t' '{{ print $0, ($9 < $10 ? "+" : "-") }}' {input.best} > {output}
+        """ 
+
+#--- Etap 4: pozycja genomu SNP ---
+
+rule SNP_column_break:
+    input:
+        dart_info = f"{OUT}/01_extract/dart_info_oneline.tsv"
+    output:
+        f"{OUT}/04_position/dart_info_split.tsv"
+    conda:
+        "env/vcf-env.yaml"
+    params:
+        dart = config["dart_seq_col"]
+    shell:
+        """
+        awk -F'\t' -v OFS='\t' -v dart={params.dart} '
+        {{
+        split($dart, a, "[:>]")
+        print $1, a[1], a[2], a[3]
+        }}' {input.dart_info} > {output}
+        """
+
+rule table_merge:
+    input:
+        split = f"{OUT}/04_position/dart_info_split.tsv",
+        filtered = f"{OUT}/03_variant/dart_blast_filtered.tsv"
+    output:
+        f"{OUT}/04_position/dart_blast_with_snp.tsv"
+    shell:
+        """
+        awk -F'\t' -v OFS='\t' '
+          NR==FNR {{ info[$1] = $2 OFS $3 OFS $4; next }}
+          {{ print $0, ($1 in info ? info[$1] : OFS OFS) }}
+        ' {input.split} {input.filtered} > {output}
+        """
+
+rule genome_position:
+    input:
+        blast_with_snp = f"{OUT}/04_position/dart_blast_with_snp.tsv"
+    output:
+        f"{OUT}/04_position/dart_blast_with_genomic_snp.tsv"
+    params:
+        sstart = config["sstart_col"],
+        strand = config["strand_col"],
+        snp = config["snp_col"]
+    shell:
+        """
+        awk -F'\t' -v OFS='\t' -v sstart={params.sstart} -v strand={params.strand} -v snp={params.snp} '
+        {{
+        sstart = $sstart
+        strand = $strand
+        snp = $snp
+        if (strand == "+") gpos = sstart + snp - 1
+        else if (strand == "-") gpos = sstart - snp + 1
+        else gpos = "NA"
+        print $0, gpos
+        }}' {input.blast_with_snp} > {output}
+        """
+
+rule variant_table:
+    input:
+        genomic_snp = f"{OUT}/04_position/dart_blast_with_genomic_snp.tsv"
+    output:
+        f"{OUT}/04_position/step1_core.tsv"
+    shell:
+        """
+        awk -F'\t' -v OFS='\t' '
+        BEGIN {{ print "CHROM","POS","ID","REF","ALT","STRAND" }}
+        {{ print $2, $NF, $1, $15, $16, $13 }}
+        ' {input.genomic_snp} > {output}
+        """
+
+# --- Etap 5: Korekta alleli dla nici minus ---
+
+rule allel_corection:
+    input:
+        step1 = f"{OUT}/04_position/step1_core.tsv"
+    output:
+        f"{OUT}/05_corection/step2_core_rc.tsv"
+    shell:
+        """
+        awk -F'\t' -v OFS='\t' '
+        function rc(b) {{
+        if (b == "A") return "T"
+        if (b == "T") return "A"
+        if (b == "C") return "G"
+        if (b == "G") return "C"
+        return b
+        }}
+        NR == 1 {{ print; next }}
+        {{
+        if ($6 == "-") {{ $4 = rc($4); $5 = rc($5) }}
+        print
+        }}
+        ' {input.step1} > {output}
+        """
+
+# --- Etap 6: konwersja macierzy DArT na genotypy ---
+
+rule genotypy:
+    input:
+        csv = config["dart_csv"],
+        awk = "scripts/genotypy.awk"
+    output:
+        f"{OUT}/03_variant/dart_genotypes.tsv"
+    params:
+        hdr = config["dart_header_row"],
+        first = config["dart_data_start_row"],
+        col = config["dart_genotype_start_col"]
+    shell:
+        "awk -v header_row={params.hdr} -v data_start={params.first} "
+        "-v sample_col={params.col} -f {input.awk} {input.csv} > {output}"
+
+
+# --- Etap 7: złączenie, sortoanie i zapis VCF ---
+
+rule zlacz_genotypy:
+    input:
+        gt = f"{OUT}/03_variant/dart_genotypes.tsv",
+        core = f"{OUT}/05_corection/step2_core_rc.tsv",
+        awk = "scripts/zlacz_genotypy.awk.txt"
+    output:
+        f"{OUT}/03_variant/step3_with_genotypes.tsv"
+    shell:
+        "awk -f {input.awk} {input.gt} {input.core} > {output}"
+
+rule sortuj:
+    input:
+        f"{OUT}/03_variant/step3_with_genotypes.tsv"
+    output:
+        f"{OUT}/03_variant/step3_sorted.tsv"
+    shell:
+        """
+        ( head -n 1 {input}
+          tail -n +2 {input} | LC_ALL=C sort -t $'\\t' -k1,1 -k2,2n
+        ) > {output}
+        """
+
+rule zapisz_vcf:
+    input:
+        tsv = f"{OUT}/03_variant/step3_sorted.tsv",
+        awk = "scripts/zapisz_vcf.awk"
+    output:
+        f"{OUT}/04_vcf/final.vcf"
+    shell:
+        "awk -f {input.awk} {input.tsv} > {output}"
+
+# --- Etap 8: walidacja i raport ---
+
+rule waliduj:
+    input:
+        vcf = f"{OUT}/04_vcf/final.vcf",
+        genome = config["genome_fasta"],
+        probes = f"{OUT}/01_extract/probes.fa",
+        blast_raw = f"{OUT}/02_blast/blast_raw.tsv",
+        blast_filtered = f"{OUT}/02_blast/blast_filtered.tsv",
+        blast_best = f"{OUT}/02_blast/blast_best.tsv",
+        script = "scripts/waliduj.sh"
+    output:
+        stat = report(f"{config['report_dir']}/statystyki.md",
+                      caption="captions/statystyki.rst", category="Wyniki"),
+        wal = report(f"{config['report_dir']}/walidacja.md",
+                     caption="captions/walidacja.rst", category="Wyniki")
+    params:
+        min_cons = config["min_consistency"]
+    conda:
+        "envs/vcf.yaml"
+    log:
+        "logs/waliduj.log"
+    shell:
+        "bash {input.script} {input.vcf} {input.genome} {input.probes} "
+        "{input.blast_raw} {input.blast_filtered} {input.blast_best} "
+        "{output.stat} {output.wal} {params.min_cons} 2> {log}"
+
+# --- Etap 9: skompresowanie pliku vcf ---
+rule kompresja_vcf:
+    input:
+        f"{OUT}/04_vcf/final.vcf"
+    output:
+        gz = f"{OUT}/04_vcf/final.vcf.gz",
+        tbi = f"{OUT}/04_vcf/final.vcf.gz.tbi"
+    conda:
+        "envs/vcf.yaml"
+    log:
+        "logs/kompresja_vcf.log"
+    shell:
+        "(bgzip -c {input} > {output.gz} && tabix -p vcf {output.gz}) 2> {log}"
